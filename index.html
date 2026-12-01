@@ -78,7 +78,7 @@
             <h3>رادار الأمطار</h3>
             <p>يعرض الهطول المرصود بالرادار، وقد يتضمن تقديرًا قصير المدى للحركة القادمة.</p>
             <span class="source-state source-available">طبقة اختيارية على الخريطة</span>
-            <a class="observation-link" href="https://www.radar-flask.xyz/" target="_blank" rel="noopener noreferrer">فتح عارض رادار إضافي</a>
+            <a class="observation-link" href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">فتح عارض رادار إضافي</a>
           </div>
         </article>
         <article class="observation-card">
@@ -96,8 +96,9 @@
           <span>صورة عالمية؛ وليست صورة سحب أو رادارًا أرضيًا. التوقيت المطبوع داخل الصورة هو مرجع وقت البيانات.</span>
         </figcaption>
         <a href="https://gpm.nasa.gov/data/imerg" target="_blank" rel="noopener noreferrer" aria-label="فتح صفحة NASA GPM IMERG">
-          <img id="nasa-imerg-image" src="https://svs.gsfc.nasa.gov/vis/a000000/a004200/a004285/imergert_1080p.now.png" alt="خريطة عالمية لتقدير الهطول من NASA GPM IMERG">
+          <img id="nasa-imerg-image" src="https://svs.gsfc.nasa.gov/vis/a000000/a004200/a004285/imergert_1080p.now_print.jpg" alt="خريطة عالمية لتقدير الهطول من NASA GPM IMERG" loading="lazy" decoding="async">
         </a>
+        <p id="satellite-image-status" class="satellite-caption" hidden>تعذر تحميل صورة NASA الآن. استخدم رابط بيانات NASA أدناه لفتح المصدر.</p>
         <p class="satellite-caption">دقة الشبكة نحو 10 كم وفاصل زمني 30 دقيقة. قد تتأخر البيانات عدة ساعات، ولا تصلح وحدها للتحذير الفوري.</p>
       </figure>
       <div class="observation-notice">
