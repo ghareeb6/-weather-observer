@@ -78,3 +78,19 @@ footer{border-top:1px solid var(--line);padding:22px 5%;display:flex;justify-con
 .observation-links a{text-decoration:none}
 .observation-links a:hover{text-decoration:underline}
 @media(max-width:720px){.observation-grid{grid-template-columns:1fr}.observation-card{padding:16px}.observation-links{flex-direction:column;gap:10px}}
+
+/* Radar overlay and satellite precipitation image */
+.radar-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 0}
+.radar-toggle{display:flex;align-items:center;gap:9px;color:#dceafa;font-size:13px;cursor:pointer}
+.radar-toggle input{width:17px;height:17px;accent-color:#65b8ff}
+.radar-status{font-size:11px;color:var(--muted)}
+.source-available{color:var(--cyan);border-color:#71e0d144}
+.observation-link{display:inline-block;margin-top:8px;font-size:11px;text-decoration:none}
+.satellite-panel{margin:12px 0 0;padding:16px;background:#0c1d31;border:1px solid var(--line);border-radius:16px}
+.satellite-panel figcaption strong,.satellite-panel figcaption span{display:block}
+.satellite-panel figcaption strong{font-size:14px;margin-bottom:5px}
+.satellite-panel figcaption span,.satellite-caption{font-size:11px;color:var(--muted);line-height:1.8}
+.satellite-panel a{display:block;margin-top:12px}
+.satellite-panel img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;background:#071426;border-radius:10px}
+.satellite-caption{margin:9px 0 0}
+@media(max-width:720px){.radar-controls{align-items:flex-start;flex-direction:column;gap:7px}.satellite-panel{padding:12px}}
