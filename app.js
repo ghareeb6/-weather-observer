@@ -193,7 +193,10 @@ $("refresh-btn").addEventListener("click",()=>loadCity(activeCity));
 $("radar-toggle").addEventListener("change",event=>setRadarVisible(event.target.checked));
 const imergImage=$("nasa-imerg-image");
 if(imergImage){
-  imergImage.src=imergImage.src+"?refresh="+Date.now();
+  imergImage.addEventListener("error",()=>{
+    imergImage.hidden=true;
+    $("satellite-image-status").hidden=false;
+  });
 }
 document.querySelectorAll(".city-tile").forEach(tile=>tile.addEventListener("click",()=>loadCity(tile.dataset.city)));
 $("today-label").textContent="مرصد الطقس في السعودية";
