@@ -16,6 +16,7 @@ let activeCity = "riyadh";
 let requestController;
 let rainMap;
 const mapMarkers = {};
+let radarLayer;
 
 function initMap(){
   if(!window.L||$("saudi-map").dataset.ready)return;
@@ -35,6 +36,41 @@ function initMap(){
     mapMarkers[key]=marker;
   });
   updateMapSelection("riyadh");
+}
+async function setRadarVisible(visible){
+  const status=$("radar-status");
+  if(!visible){
+    if(radarLayer&&rainMap)rainMap.removeLayer(radarLayer);
+    radarLayer=null;
+    status.textContent="طبقة الرادار متوقفة";
+    return;
+  }
+  if(!rainMap){status.textContent="الخريطة غير جاهزة";return;}
+  status.textContent="جاري تحميل إطارات الرادار…";
+  try{
+    const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{headers:{Accept:"application/json"}});
+    if(!response.ok)throw new Error("تعذر الوصول إلى خدمة الرادار.");
+    const data=await response.json();
+    const frames=data.radar?.past||[];
+    const frame=frames[frames.length-1];
+    if(!data.host||!frame?.path)throw new Error("لا توجد إطارات رادار متاحة حاليًا.");
+    if(radarLayer)rainMap.removeLayer(radarLayer);
+    const tileUrl=data.host+frame.path+"/256/{z}/{x}/{y}/2/1_0.png";
+    radarLayer=L.tileLayer(tileUrl,{
+      opacity:.72,
+      maxNativeZoom:7,
+      maxZoom:18,
+      attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'
+    }).addTo(rainMap);
+    const frameTime=new Intl.DateTimeFormat("ar-SA",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Riyadh"}).format(new Date(frame.time*1000));
+    status.textContent="آخر إطار خريطة: "+frameTime+" · التغطية تختلف حسب المنطقة";
+  }catch(error){
+    if(radarLayer&&rainMap)rainMap.removeLayer(radarLayer);
+    radarLayer=null;
+    $("radar-toggle").checked=false;
+    status.textContent="الرادار غير متاح حاليًا";
+    showToast(error.message||"تعذر تحميل طبقة الرادار.");
+  }
 }
 function updateMapSelection(key){
   if(!rainMap)return;
@@ -154,6 +190,11 @@ async function loadCity(key){
 }
 citySelect.addEventListener("change",event=>loadCity(event.target.value));
 $("refresh-btn").addEventListener("click",()=>loadCity(activeCity));
+$("radar-toggle").addEventListener("change",event=>setRadarVisible(event.target.checked));
+const imergImage=$("nasa-imerg-image");
+if(imergImage){
+  imergImage.src=imergImage.src+"?refresh="+Date.now();
+}
 document.querySelectorAll(".city-tile").forEach(tile=>tile.addEventListener("click",()=>loadCity(tile.dataset.city)));
 $("today-label").textContent="مرصد الطقس في السعودية";
 initMap();
