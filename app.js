@@ -17,6 +17,11 @@ let requestController;
 let rainMap;
 const mapMarkers = {};
 let radarLayer;
+let radarRefreshTimer=null;
+let radarRequestInFlight=false;
+let latestRadarFrameTime=null;
+const RADAR_REFRESH_MS=5*60*1000;
+const RADAR_STALE_MS=15*60*1000;
 
 function initMap(){
   if(!window.L||$("saudi-map").dataset.ready)return;
@@ -40,38 +45,80 @@ function initMap(){
 async function setRadarVisible(visible){
   const status=$("radar-status");
   if(!visible){
+    if(radarRefreshTimer){window.clearInterval(radarRefreshTimer);radarRefreshTimer=null;}
     if(radarLayer&&rainMap)rainMap.removeLayer(radarLayer);
     radarLayer=null;
+    latestRadarFrameTime=null;
     status.textContent="طبقة الرادار متوقفة";
     return;
   }
   if(!rainMap){status.textContent="الخريطة غير جاهزة";return;}
-  status.textContent="جاري تحميل إطارات الرادار…";
+  if(!radarRefreshTimer){
+    radarRefreshTimer=window.setInterval(()=>{
+      if($("radar-toggle").checked)refreshRadarFrame(true);
+    },RADAR_REFRESH_MS);
+  }
+  await refreshRadarFrame(false);
+}
+function formatRadarFrameTime(timestamp){
+  return new Intl.DateTimeFormat("ar-SA",{
+    day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Riyadh"
+  }).format(new Date(timestamp*1000));
+}
+function updateRadarStatus(prefix=""){
+  const status=$("radar-status");
+  if(!latestRadarFrameTime)return;
+  const ageMs=Math.max(0,Date.now()-latestRadarFrameTime*1000);
+  const ageMinutes=Math.floor(ageMs/60000);
+  const ageText=ageMinutes<1?"أقل من دقيقة":ageMinutes+" دقيقة";
+  const freshness=ageMs>RADAR_STALE_MS
+    ?" · تنبيه: الصورة قديمة وقد لا تعكس الحالة الحالية"
+    :" · التغطية تختلف حسب المنطقة";
+  status.textContent=(prefix?prefix+" · ":"")+"آخر صورة رادارية: "+formatRadarFrameTime(latestRadarFrameTime)+" (عمرها "+ageText+")"+freshness;
+}
+async function refreshRadarFrame(automatic){
+  if(radarRequestInFlight||!rainMap)return;
+  radarRequestInFlight=true;
+  const status=$("radar-status");
+  if(!automatic)status.textContent="جاري تحديث صورة الرادار…";
   try{
-    const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{headers:{Accept:"application/json"}});
+    const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{
+      cache:"no-store",headers:{Accept:"application/json"}
+    });
     if(!response.ok)throw new Error("تعذر الوصول إلى خدمة الرادار.");
     const data=await response.json();
     const frames=data.radar?.past||[];
     const frame=frames[frames.length-1];
-    if(!data.host||!frame?.path)throw new Error("لا توجد إطارات رادار متاحة حاليًا.");
-    if(radarLayer)rainMap.removeLayer(radarLayer);
+    if(!data.host||!frame?.path||!Number.isFinite(frame.time))throw new Error("لا توجد صور رادارية متاحة حاليًا.");
     const tileUrl=data.host+frame.path+"/256/{z}/{x}/{y}/2/1_0.png";
-    radarLayer=L.tileLayer(tileUrl,{
+    const nextLayer=L.tileLayer(tileUrl,{
       opacity:.72,
       maxNativeZoom:7,
       maxZoom:18,
       attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'
-    }).addTo(rainMap);
-    const frameTime=new Intl.DateTimeFormat("ar-SA",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Riyadh"}).format(new Date(frame.time*1000));
-    status.textContent="آخر إطار خريطة: "+frameTime+" · التغطية تختلف حسب المنطقة";
+    });
+    nextLayer.addTo(rainMap);
+    if(radarLayer)rainMap.removeLayer(radarLayer);
+    radarLayer=nextLayer;
+    latestRadarFrameTime=frame.time;
+    updateRadarStatus();
   }catch(error){
-    if(radarLayer&&rainMap)rainMap.removeLayer(radarLayer);
-    radarLayer=null;
-    $("radar-toggle").checked=false;
-    status.textContent="الرادار غير متاح حاليًا";
-    showToast(error.message||"تعذر تحميل طبقة الرادار.");
+    if(latestRadarFrameTime){
+      updateRadarStatus("تعذر جلب إطار جديد؛ نحتفظ بآخر صورة");
+    }else{
+      status.textContent="الرادار غير متاح حاليًا";
+    }
+    if(!automatic)showToast(error.message||"تعذر تحديث صورة الرادار.");
+  }finally{
+    radarRequestInFlight=false;
   }
 }
+window.addEventListener("focus",()=>{
+  if($("radar-toggle")?.checked)refreshRadarFrame(true);
+});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&$("radar-toggle")?.checked)refreshRadarFrame(true);
+});
 function updateMapSelection(key){
   if(!rainMap)return;
   Object.entries(mapMarkers).forEach(([cityKey,marker])=>{
