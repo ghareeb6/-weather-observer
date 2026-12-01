@@ -87,14 +87,18 @@ function formatRadarFrameTime(timestamp){
 }
 function updateRadarStatus(prefix=""){
   const status=$("radar-status");
-  if(!latestRadarFrameTime)return;
-  const ageMs=Math.max(0,Date.now()-latestRadarFrameTime*1000);
-  const ageMinutes=Math.floor(ageMs/60000);
+  const displayedFrame=radarFrames[radarSelectedIndex];
+  const displayedTime=displayedFrame?.time??latestRadarFrameTime;
+  if(!displayedTime)return;
+  const ageMs=Date.now()-displayedTime*1000;
+  const ageMinutes=Math.max(0,Math.floor(ageMs/60000));
   const ageText=ageMinutes<1?"أقل من دقيقة":ageMinutes+" دقيقة";
   const freshness=ageMs>RADAR_STALE_MS
-    ?" · تنبيه: الصورة قديمة وقد لا تعكس الحالة الحالية"
+    ?" · تنبيه: الإطار المعروض قديم وقد لا يعكس الحالة الحالية"
     :" · التغطية تختلف حسب المنطقة";
-  status.textContent=(prefix?prefix+" · ":"")+"آخر صورة رادارية: "+formatRadarFrameTime(latestRadarFrameTime)+" (عمرها "+ageText+")"+freshness;
+  const isLatest=displayedTime===latestRadarFrameTime;
+  const label=isLatest?"أحدث إطار متاح":"الإطار المعروض";
+  status.textContent=(prefix?prefix+" · ":"")+label+": "+formatRadarFrameTime(displayedTime)+" (عمره "+ageText+")"+freshness;
 }
 function stopRadarPlayback(){
   if(radarPlaybackTimer){window.clearInterval(radarPlaybackTimer);radarPlaybackTimer=null;}
