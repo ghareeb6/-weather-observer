@@ -18,6 +18,7 @@ let rainMap;
 const mapMarkers = {};
 let radarLayer;
 let radarRefreshTimer=null;
+let radarAgeTimer=null;
 let radarRequestInFlight=false;
 let latestRadarFrameTime=null;
 const RADAR_REFRESH_MS=5*60*1000;
@@ -46,6 +47,7 @@ async function setRadarVisible(visible){
   const status=$("radar-status");
   if(!visible){
     if(radarRefreshTimer){window.clearInterval(radarRefreshTimer);radarRefreshTimer=null;}
+    if(radarAgeTimer){window.clearInterval(radarAgeTimer);radarAgeTimer=null;}
     if(radarLayer&&rainMap)rainMap.removeLayer(radarLayer);
     radarLayer=null;
     latestRadarFrameTime=null;
@@ -57,6 +59,11 @@ async function setRadarVisible(visible){
     radarRefreshTimer=window.setInterval(()=>{
       if($("radar-toggle").checked)refreshRadarFrame(true);
     },RADAR_REFRESH_MS);
+  }
+  if(!radarAgeTimer){
+    radarAgeTimer=window.setInterval(()=>{
+      if($("radar-toggle").checked)updateRadarStatus();
+    },60*1000);
   }
   await refreshRadarFrame(false);
 }
