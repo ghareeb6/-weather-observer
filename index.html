@@ -7,7 +7,9 @@
   <meta name="description" content="مرصد الأمطار في السعودية - توقعات الأمطار في مدن المملكة">
   <title>مرصد الأمطار | السعودية</title>
   <link rel="preconnect" href="https://api.open-meteo.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -61,6 +63,15 @@
         <div class="stat"><span>درجة الحرارة</span><strong id="temperature">—</strong></div>
         <div class="stat"><span>سرعة الرياح</span><strong id="wind-speed">—</strong></div>
       </div>
+    </section>
+
+    <section class="section-block map-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">الخريطة التفاعلية</p><h2>مدن المملكة على الخريطة</h2></div>
+        <span class="section-note">اضغط على علامة المدينة لعرض توقعاتها</span>
+      </div>
+      <div id="saudi-map" role="application" aria-label="خريطة تفاعلية لمدن المملكة العربية السعودية"></div>
+      <p class="map-attribution">الخريطة © OpenStreetMap contributors</p>
     </section>
 
     <section class="section-block">
