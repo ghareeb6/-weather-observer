@@ -20,6 +20,7 @@ let radarLayer;
 let radarRefreshTimer=null;
 let radarAgeTimer=null;
 let radarRequestInFlight=false;
+let radarRequestController=null;
 let latestRadarFrameTime=null;
 let radarFrames=[];
 let radarHost=null;
@@ -50,6 +51,11 @@ function initMap(){
 async function setRadarVisible(visible){
   const status=$("radar-status");
   if(!visible){
+    if(radarRequestController){
+      radarRequestController.abort();
+      radarRequestController=null;
+      radarRequestInFlight=false;
+    }
     if(radarRefreshTimer){window.clearInterval(radarRefreshTimer);radarRefreshTimer=null;}
     if(radarAgeTimer){window.clearInterval(radarAgeTimer);radarAgeTimer=null;}
     stopRadarPlayback();
@@ -129,16 +135,19 @@ function renderRadarTimeline(){
   updateRadarTimelineLabel();
 }
 async function refreshRadarFrame(automatic){
-  if(radarRequestInFlight||!rainMap)return;
+  if(radarRequestInFlight||!rainMap||!$("radar-toggle").checked)return;
+  const controller=new AbortController();
+  radarRequestController=controller;
   radarRequestInFlight=true;
   const status=$("radar-status");
   if(!automatic)status.textContent="جاري تحديث صور الرادار…";
   try{
     const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{
-      cache:"no-store",headers:{Accept:"application/json"}
+      cache:"no-store",headers:{Accept:"application/json"},signal:controller.signal
     });
     if(!response.ok)throw new Error("تعذر الوصول إلى خدمة الرادار.");
     const data=await response.json();
+    if(radarRequestController!==controller||!$("radar-toggle").checked)return;
     const allFrames=data.radar?.past||[];
     const cutoff=Math.floor(Date.now()/1000)-60*60;
     const frames=allFrames.filter(frame=>Number.isFinite(frame.time)&&frame.time>=cutoff&&frame.path);
@@ -160,6 +169,7 @@ async function refreshRadarFrame(automatic){
     renderRadarTimeline();
     showRadarFrame(nextIndex);
   }catch(error){
+    if(error.name==="AbortError"||radarRequestController!==controller)return;
     if(latestRadarFrameTime){
       updateRadarStatus("تعذر تحديث الإطارات؛ نحتفظ بآخر صورة");
     }else{
@@ -167,7 +177,10 @@ async function refreshRadarFrame(automatic){
     }
     if(!automatic)showToast(error.message||"تعذر تحديث صورة الرادار.");
   }finally{
-    radarRequestInFlight=false;
+    if(radarRequestController===controller){
+      radarRequestController=null;
+      radarRequestInFlight=false;
+    }
   }
 }
 
