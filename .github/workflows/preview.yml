@@ -1,0 +1,46 @@
+name: Public preview
+
+on:
+  push:
+    branches:
+      - feat/saudi-rain-observer-mvp
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: saudi-rain-observer-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    name: Deploy temporary public preview
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+
+      - name: Prepare website files
+        run: |
+          mkdir -p dist
+          cp index.html app.js styles.css dist/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Publish preview
+        id: deployment
+        uses: actions/deploy-pages@v4
