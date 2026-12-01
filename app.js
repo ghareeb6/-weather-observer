@@ -14,7 +14,42 @@ const $ = id => document.getElementById(id);
 const citySelect = $("city-select");
 let activeCity = "riyadh";
 let requestController;
+let rainMap;
+const mapMarkers = {};
 
+function initMap(){
+  if(!window.L||$("saudi-map").dataset.ready)return;
+  $("saudi-map").dataset.ready="true";
+  rainMap=L.map("saudi-map",{scrollWheelZoom:false}).setView([24.2,44.8],5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:18,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+  }).addTo(rainMap);
+  Object.entries(CITIES).forEach(([key,city])=>{
+    const marker=L.marker([city.lat,city.lon],{
+      title:city.name,
+      icon:L.divIcon({className:"",html:'<span class="city-marker"></span>',iconSize:[20,20],iconAnchor:[10,10]})
+    }).addTo(rainMap);
+    marker.bindPopup("<strong>"+city.name+"</strong><br>اضغط لعرض توقعات المدينة");
+    marker.on("click",()=>loadCity(key));
+    mapMarkers[key]=marker;
+  });
+  updateMapSelection("riyadh");
+}
+function updateMapSelection(key){
+  if(!rainMap)return;
+  Object.entries(mapMarkers).forEach(([cityKey,marker])=>{
+    const selected=cityKey===key;
+    marker.setIcon(L.divIcon({
+      className:"",
+      html:'<span class="city-marker'+(selected?" selected":"")+'"></span>',
+      iconSize:[20,20],iconAnchor:[10,10]
+    }));
+    if(selected)marker.openPopup();
+  });
+  const city=CITIES[key];
+  if(city)rainMap.panTo([city.lat,city.lon],{animate:true,duration:.5});
+}
 function weatherInfo(code){
   if(code===0)return {label:"سماء صافية",icon:"☀️"};
   if([1,2].includes(code))return {label:"غائم جزئيًا",icon:"🌤️"};
@@ -76,7 +111,7 @@ function renderDaily(daily){
 }
 async function loadCity(key){
   const city=CITIES[key];if(!city)return;
-  activeCity=key;citySelect.value=key;
+  activeCity=key;citySelect.value=key;updateMapSelection(key);
   document.querySelectorAll(".city-tile").forEach(tile=>tile.classList.toggle("active",tile.dataset.city===key));
   $("selected-city").textContent=city.name;
   setLoading();
@@ -121,4 +156,5 @@ citySelect.addEventListener("change",event=>loadCity(event.target.value));
 $("refresh-btn").addEventListener("click",()=>loadCity(activeCity));
 document.querySelectorAll(".city-tile").forEach(tile=>tile.addEventListener("click",()=>loadCity(tile.dataset.city)));
 $("today-label").textContent="مرصد الطقس في السعودية";
+initMap();
 loadCity(activeCity);
