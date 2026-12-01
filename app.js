@@ -101,7 +101,7 @@ function formatDay(value,options={weekday:"long",day:"numeric",month:"short"}){
   return new Intl.DateTimeFormat("ar-SA",options).format(new Date(value+"T12:00:00"));
 }
 function formatHour(value){
-  return new Intl.DateTimeFormat("ar-SA",{hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(value));
+  return new Intl.DateTimeFormat("ar-SA",{hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Riyadh"}).format(new Date(value));
 }
 function setLoading(){
   $("hourly-list").innerHTML='<div class="loading-card">يتم تحميل التوقعات…</div>';
@@ -119,7 +119,7 @@ function renderHourly(hourly,currentTime){
   const entries=times.slice(start,start+6).map((time,i)=>{
     const index=start+i;
     const chance=hourly.precipitation_probability?.[index];
-    const amount=hourly.precipitation?.[index];
+    const amount=hourly.rain?.[index];
     return {time,chance,amount};
   });
   $("hourly-list").innerHTML=entries.map(item=>`
@@ -135,7 +135,7 @@ function renderDaily(daily){
   $("daily-list").innerHTML=dates.map((date,i)=>{
     const info=weatherInfo(daily.weather_code?.[i]);
     const chance=daily.precipitation_probability_max?.[i];
-    const amount=daily.precipitation_sum?.[i];
+    const amount=daily.rain_sum?.[i];
     return `
       <article class="daily-row">
         <div><div class="daily-day">${i===0?"اليوم":formatDay(date,{weekday:"long"})}</div><div class="daily-muted">${formatDay(date,{day:"numeric",month:"long"})}</div></div>
@@ -156,8 +156,8 @@ async function loadCity(key){
   const params=new URLSearchParams({
     latitude:city.lat,longitude:city.lon,
     current:"temperature_2m,precipitation,weather_code,wind_speed_10m",
-    hourly:"precipitation_probability,precipitation",
-    daily:"precipitation_probability_max,precipitation_sum,weather_code",
+    hourly:"precipitation_probability,rain",
+    daily:"precipitation_probability_max,rain_sum,weather_code",
     forecast_days:"3",timezone:"Asia/Riyadh"
   });
   try{
@@ -175,7 +175,8 @@ async function loadCity(key){
     $("rain-amount").textContent=Number.isFinite(todayAmount)?todayAmount.toFixed(1)+" ملم":"غير متاح";
     $("temperature").textContent=Number.isFinite(current.temperature_2m)?Math.round(current.temperature_2m)+"°":"—";
     $("wind-speed").textContent=Number.isFinite(current.wind_speed_10m)?Math.round(current.wind_speed_10m)+" كم/س":"—";
-    $("updated-at").textContent="آخر تحديث للبيانات: "+formatHour(current.time);
+    const fetchedAt=new Date();
+    $("updated-at").textContent="وقت بيانات الحالة: "+formatHour(current.time)+" · جلب المرصد: "+formatHour(fetchedAt.toISOString());
     $("today-label").textContent="تاريخ اليوم: "+formatDay(data.daily.time[0]);
     renderHourly(data.hourly,current.time);
     renderDaily(data.daily);
