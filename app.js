@@ -1,0 +1,124 @@
+const CITIES = {
+  riyadh:{name:"الرياض",lat:24.7136,lon:46.6753},
+  jeddah:{name:"جدة",lat:21.4858,lon:39.1925},
+  makkah:{name:"مكة المكرمة",lat:21.3891,lon:39.8579},
+  madinah:{name:"المدينة المنورة",lat:24.5247,lon:39.5692},
+  dammam:{name:"الدمام",lat:26.4207,lon:50.0888},
+  tabuk:{name:"تبوك",lat:28.3838,lon:36.5550},
+  hail:{name:"حائل",lat:27.5114,lon:41.7208},
+  abha:{name:"أبها",lat:18.2164,lon:42.5053},
+  jazan:{name:"جازان",lat:16.8892,lon:42.5511},
+  sakaka:{name:"سكاكا",lat:29.9697,lon:40.2064}
+};
+const $ = id => document.getElementById(id);
+const citySelect = $("city-select");
+let activeCity = "riyadh";
+let requestController;
+
+function weatherInfo(code){
+  if(code===0)return {label:"سماء صافية",icon:"☀️"};
+  if([1,2].includes(code))return {label:"غائم جزئيًا",icon:"🌤️"};
+  if(code===3)return {label:"غائم",icon:"☁️"};
+  if([45,48].includes(code))return {label:"ضباب",icon:"🌫️"};
+  if([51,53,55,56,57].includes(code))return {label:"رذاذ",icon:"🌦️"};
+  if([61,63,65,66,67,80,81,82].includes(code))return {label:"أمطار",icon:"🌧️"};
+  if([71,73,75,77,85,86].includes(code))return {label:"تساقط ثلجي",icon:"🌨️"};
+  if([95,96,99].includes(code))return {label:"عواصف رعدية",icon:"⛈️"};
+  return {label:"حالة جوية متغيرة",icon:"🌥️"};
+}
+function formatDay(value,options={weekday:"long",day:"numeric",month:"short"}){
+  return new Intl.DateTimeFormat("ar-SA",options).format(new Date(value+"T12:00:00"));
+}
+function formatHour(value){
+  return new Intl.DateTimeFormat("ar-SA",{hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(value));
+}
+function setLoading(){
+  $("hourly-list").innerHTML='<div class="loading-card">يتم تحميل التوقعات…</div>';
+  $("daily-list").innerHTML='<div class="loading-card">يتم تحميل التوقعات…</div>';
+  $("weather-summary").textContent="جاري جلب التوقعات…";
+}
+function showToast(message){
+  const toast=$("toast");toast.textContent=message;toast.classList.add("show");
+  window.setTimeout(()=>toast.classList.remove("show"),2800);
+}
+function renderHourly(hourly,currentTime){
+  const times=hourly.time||[];
+  let start=times.findIndex(t=>t>=currentTime);
+  if(start<0)start=0;
+  const entries=times.slice(start,start+6).map((time,i)=>{
+    const index=start+i;
+    const chance=hourly.precipitation_probability?.[index];
+    const amount=hourly.precipitation?.[index];
+    return {time,chance,amount};
+  });
+  $("hourly-list").innerHTML=entries.map(item=>`
+    <article class="hour-card">
+      <div class="hour-time">${formatHour(item.time)}</div>
+      <div class="hour-icon">🌧️</div>
+      <div class="hour-rain">${Number.isFinite(item.chance)?item.chance+"%":"—"}</div>
+      <div class="hour-mm">${Number.isFinite(item.amount)?item.amount.toFixed(1)+" ملم":"— ملم"}</div>
+    </article>`).join("")||'<div class="loading-card">لا تتوفر بيانات ساعية.</div>';
+}
+function renderDaily(daily){
+  const dates=daily.time||[];
+  $("daily-list").innerHTML=dates.map((date,i)=>{
+    const info=weatherInfo(daily.weather_code?.[i]);
+    const chance=daily.precipitation_probability_max?.[i];
+    const amount=daily.precipitation_sum?.[i];
+    return `
+      <article class="daily-row">
+        <div><div class="daily-day">${i===0?"اليوم":formatDay(date,{weekday:"long"})}</div><div class="daily-muted">${formatDay(date,{day:"numeric",month:"long"})}</div></div>
+        <div><span aria-hidden="true">${info.icon}</span> <span class="daily-muted">${info.label}</span></div>
+        <div><div class="daily-muted">احتمال الأمطار</div><div class="daily-value">${Number.isFinite(chance)?chance+"%":"—"}</div></div>
+        <div><div class="daily-muted">كمية الهطول</div><div class="daily-value">${Number.isFinite(amount)?amount.toFixed(1)+" ملم":"—"}</div></div>
+      </article>`;
+  }).join("")||'<div class="loading-card">لا تتوفر بيانات يومية.</div>';
+}
+async function loadCity(key){
+  const city=CITIES[key];if(!city)return;
+  activeCity=key;citySelect.value=key;
+  document.querySelectorAll(".city-tile").forEach(tile=>tile.classList.toggle("active",tile.dataset.city===key));
+  $("selected-city").textContent=city.name;
+  setLoading();
+  if(requestController)requestController.abort();
+  requestController=new AbortController();
+  const params=new URLSearchParams({
+    latitude:city.lat,longitude:city.lon,
+    current:"temperature_2m,precipitation,weather_code,wind_speed_10m",
+    hourly:"precipitation_probability,precipitation",
+    daily:"precipitation_probability_max,precipitation_sum,weather_code",
+    forecast_days:"3",timezone:"Asia/Riyadh"
+  });
+  try{
+    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{signal:requestController.signal,headers:{Accept:"application/json"}});
+    if(!response.ok)throw new Error("تعذر الاتصال بمصدر التوقعات ("+response.status+")");
+    const data=await response.json();
+    if(!data.current||!data.daily||!data.hourly)throw new Error("وصلت بيانات غير مكتملة.");
+    const todayChance=data.daily.precipitation_probability_max?.[0];
+    const todayAmount=data.daily.precipitation_sum?.[0];
+    const current=data.current;
+    const info=weatherInfo(current.weather_code);
+    $("weather-summary").textContent=info.label;
+    $("weather-symbol").textContent=info.icon;
+    $("rain-chance").textContent=Number.isFinite(todayChance)?todayChance+"%":"غير متاح";
+    $("rain-amount").textContent=Number.isFinite(todayAmount)?todayAmount.toFixed(1)+" ملم":"غير متاح";
+    $("temperature").textContent=Number.isFinite(current.temperature_2m)?Math.round(current.temperature_2m)+"°":"—";
+    $("wind-speed").textContent=Number.isFinite(current.wind_speed_10m)?Math.round(current.wind_speed_10m)+" كم/س":"—";
+    $("updated-at").textContent="آخر تحديث للبيانات: "+formatHour(current.time);
+    $("today-label").textContent="تاريخ اليوم: "+formatDay(data.daily.time[0]);
+    renderHourly(data.hourly,current.time);
+    renderDaily(data.daily);
+  }catch(error){
+    if(error.name==="AbortError")return;
+    $("weather-summary").textContent="تعذر تحميل التوقعات";
+    $("updated-at").textContent=error.message||"تحقق من اتصال الإنترنت ثم أعد المحاولة.";
+    $("hourly-list").innerHTML='<div class="loading-card">تعذر تحميل البيانات. حاول التحديث بعد قليل.</div>';
+    $("daily-list").innerHTML='<div class="loading-card">التوقعات غير متاحة حاليًا.</div>';
+    showToast("لم نتمكن من جلب بيانات الطقس.");
+  }
+}
+citySelect.addEventListener("change",event=>loadCity(event.target.value));
+$("refresh-btn").addEventListener("click",()=>loadCity(activeCity));
+document.querySelectorAll(".city-tile").forEach(tile=>tile.addEventListener("click",()=>loadCity(tile.dataset.city)));
+$("today-label").textContent="مرصد الطقس في السعودية";
+loadCity(activeCity);
