@@ -55,3 +55,14 @@ footer{border-top:1px solid var(--line);padding:22px 5%;display:flex;justify-con
 @media(max-width:720px){.intro{align-items:start;flex-direction:column;padding-top:32px}.date-chip{align-self:flex-start}.hero-card{padding:20px}.hero-stats{grid-template-columns:repeat(2,1fr);row-gap:18px}.hourly-grid{grid-template-columns:repeat(3,1fr)}.city-grid{grid-template-columns:repeat(2,1fr)}.daily-row{grid-template-columns:1fr 1fr;row-gap:9px}.section-note{display:none}}
 @media(max-width:420px){.topbar{height:66px}.live-indicator{font-size:10px}.toolbar{flex-wrap:wrap}.toolbar label{width:100%}select{flex:1;min-width:0}.refresh-btn{padding:11px 10px}.hourly-grid{grid-template-columns:repeat(2,1fr)}footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Interactive city map */
+#saudi-map{height:430px;width:100%;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#10233b;z-index:1}
+.map-attribution{font-size:10px;color:var(--muted);margin:8px 2px 0}
+.leaflet-container{font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#10233b;color:#f1f7ff}
+.leaflet-popup-content{font-size:13px;line-height:1.8;margin:10px 14px}
+.leaflet-control-attribution{font-size:9px!important}
+.city-marker{display:block;background:#65b8ff;border:3px solid #e8f6ff;border-radius:50%;box-shadow:0 0 0 5px #65b8ff44;width:14px;height:14px}
+.city-marker.selected{background:#71e0d1;box-shadow:0 0 0 7px #71e0d144}
+@media(max-width:720px){#saudi-map{height:350px}}
