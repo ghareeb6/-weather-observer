@@ -59,7 +59,11 @@
     <section class="section-block map-section">
       <div class="section-heading"><div><p class="eyebrow">الخريطة التفاعلية</p><h2>مدن المملكة على الخريطة</h2></div><span class="section-note">اضغط على علامة المدينة لعرض توقعاتها</span></div>
       <div id="saudi-map" role="application" aria-label="خريطة تفاعلية لمدن المملكة العربية السعودية"></div>
-      <p class="map-attribution">الخريطة © OpenStreetMap contributors</p>
+      <div class="radar-controls">
+        <label class="radar-toggle"><input type="checkbox" id="radar-toggle"> عرض طبقة رادار الأمطار</label>
+        <span id="radar-status" class="radar-status" aria-live="polite">طبقة الرادار متوقفة</span>
+      </div>
+      <p class="map-attribution">الخريطة © OpenStreetMap contributors · بيانات الرادار: RainViewer</p>
     </section>
 
     <section class="section-block observation-section" aria-labelledby="observation-title">
@@ -73,7 +77,8 @@
           <div class="observation-content">
             <h3>رادار الأمطار</h3>
             <p>يعرض الهطول المرصود بالرادار، وقد يتضمن تقديرًا قصير المدى للحركة القادمة.</p>
-            <span class="source-state">الربط المباشر غير مفعّل</span>
+            <span class="source-state source-available">طبقة اختيارية على الخريطة</span>
+            <a class="observation-link" href="https://www.radar-flask.xyz/" target="_blank" rel="noopener noreferrer">فتح عارض رادار إضافي</a>
           </div>
         </article>
         <article class="observation-card">
@@ -81,16 +86,27 @@
           <div class="observation-content">
             <h3>صور الأقمار الصناعية</h3>
             <p>توضح توزيع السحب وتطورها. وجود السحب وحده لا يعني بالضرورة هطول المطر.</p>
-            <span class="source-state">الربط المباشر غير مفعّل</span>
+            <span class="source-state">تقدير هطول فضائي متاح أدناه</span>
           </div>
         </article>
       </div>
+      <figure class="satellite-panel">
+        <figcaption>
+          <strong>تقدير الهطول بالأقمار الصناعية — NASA GPM IMERG</strong>
+          <span>صورة عالمية؛ وليست صورة سحب أو رادارًا أرضيًا. التوقيت المطبوع داخل الصورة هو مرجع وقت البيانات.</span>
+        </figcaption>
+        <a href="https://gpm.nasa.gov/data/imerg" target="_blank" rel="noopener noreferrer" aria-label="فتح صفحة NASA GPM IMERG">
+          <img id="nasa-imerg-image" src="https://svs.gsfc.nasa.gov/vis/a000000/a004200/a004285/imergert_1080p.now.png" alt="خريطة عالمية لتقدير الهطول من NASA GPM IMERG">
+        </a>
+        <p class="satellite-caption">دقة الشبكة نحو 10 كم وفاصل زمني 30 دقيقة. قد تتأخر البيانات عدة ساعات، ولا تصلح وحدها للتحذير الفوري.</p>
+      </figure>
       <div class="observation-notice">
-        <strong>لماذا لا تظهر الصور هنا بعد؟</strong>
-        <p>يوفر المركز الوطني للأرصاد واجهات موثقة للرادار والأقمار الصناعية، لكن استخدامها البرمجي يتطلب حساب دخول وصلاحية وصول. لن نعرض صورة تجريبية على أنها رصد حي.</p>
+        <strong>حدود مصادر الرصد</strong>
+        <p>طبقة RainViewer تعرض إطارات رادار سابقة وقد تختلف التغطية من منطقة لأخرى؛ لا يوجد ضمان لاستمرار توفرها. أما NASA IMERG فهي تقديرات هطول فضائية وليست قياسًا مباشرًا من رادار محلي. للاعتماد الرسمي والتحذيرات، تابع المركز الوطني للأرصاد.</p>
         <div class="observation-links">
-          <a href="https://www.ncm.gov.sa/ar/e-services/anwaa-application" target="_blank" rel="noopener noreferrer">عرض خرائط الرصد في تطبيق أنواء الرسمي</a>
-          <a href="https://api-doc.ncm.gov.sa/" target="_blank" rel="noopener noreferrer">توثيق واجهة بيانات المركز الوطني للأرصاد</a>
+          <a href="https://www.ncm.gov.sa/ar/e-services/anwaa-application" target="_blank" rel="noopener noreferrer">تطبيق أنواء الرسمي</a>
+          <a href="https://api-doc.ncm.gov.sa/" target="_blank" rel="noopener noreferrer">توثيق واجهة المركز الوطني للأرصاد</a>
+          <a href="https://gpm.nasa.gov/data/imerg" target="_blank" rel="noopener noreferrer">بيانات NASA GPM</a>
         </div>
       </div>
     </section>
