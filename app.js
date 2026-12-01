@@ -21,6 +21,10 @@ let radarRefreshTimer=null;
 let radarAgeTimer=null;
 let radarRequestInFlight=false;
 let latestRadarFrameTime=null;
+let radarFrames=[];
+let radarHost=null;
+let radarSelectedIndex=-1;
+let radarPlaybackTimer=null;
 const RADAR_REFRESH_MS=5*60*1000;
 const RADAR_STALE_MS=15*60*1000;
 
@@ -48,9 +52,12 @@ async function setRadarVisible(visible){
   if(!visible){
     if(radarRefreshTimer){window.clearInterval(radarRefreshTimer);radarRefreshTimer=null;}
     if(radarAgeTimer){window.clearInterval(radarAgeTimer);radarAgeTimer=null;}
+    stopRadarPlayback();
     if(radarLayer&&rainMap)rainMap.removeLayer(radarLayer);
     radarLayer=null;
     latestRadarFrameTime=null;
+    radarFrames=[];radarHost=null;radarSelectedIndex=-1;
+    $("radar-timeline").hidden=true;
     status.textContent="طبقة الرادار متوقفة";
     return;
   }
@@ -83,35 +90,78 @@ function updateRadarStatus(prefix=""){
     :" · التغطية تختلف حسب المنطقة";
   status.textContent=(prefix?prefix+" · ":"")+"آخر صورة رادارية: "+formatRadarFrameTime(latestRadarFrameTime)+" (عمرها "+ageText+")"+freshness;
 }
+function stopRadarPlayback(){
+  if(radarPlaybackTimer){window.clearInterval(radarPlaybackTimer);radarPlaybackTimer=null;}
+  const playButton=$("radar-play-btn");
+  if(playButton)playButton.textContent="▶ تشغيل";
+}
+function updateRadarTimelineLabel(){
+  if(radarSelectedIndex<0||!radarFrames[radarSelectedIndex])return;
+  const frame=radarFrames[radarSelectedIndex];
+  $("radar-frame-time").textContent="الإطار المعروض: "+formatRadarFrameTime(frame.time);
+  $("radar-time-slider").value=String(radarSelectedIndex);
+  $("radar-frame-count").textContent=(radarSelectedIndex+1)+" / "+radarFrames.length+" إطار";
+}
+function showRadarFrame(index){
+  if(!radarHost||!rainMap||!radarFrames[index])return;
+  const frame=radarFrames[index];
+  const tileUrl=radarHost+frame.path+"/256/{z}/{x}/{y}/2/1_0.png";
+  const nextLayer=L.tileLayer(tileUrl,{
+    opacity:.72,maxNativeZoom:7,maxZoom:18,
+    attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'
+  });
+  nextLayer.addTo(rainMap);
+  if(radarLayer)rainMap.removeLayer(radarLayer);
+  radarLayer=nextLayer;
+  radarSelectedIndex=index;
+  updateRadarTimelineLabel();
+  const isLatest=index===radarFrames.length-1;
+  updateRadarStatus(isLatest?"":"يعرض إطارًا سابقًا");
+}
+function renderRadarTimeline(){
+  const timeline=$("radar-timeline");
+  if(!radarFrames.length){timeline.hidden=true;return;}
+  timeline.hidden=false;
+  const slider=$("radar-time-slider");
+  slider.min="0";slider.max=String(radarFrames.length-1);
+  $("radar-play-btn").disabled=radarFrames.length<2;
+  $("radar-latest-btn").disabled=false;
+  updateRadarTimelineLabel();
+}
 async function refreshRadarFrame(automatic){
   if(radarRequestInFlight||!rainMap)return;
   radarRequestInFlight=true;
   const status=$("radar-status");
-  if(!automatic)status.textContent="جاري تحديث صورة الرادار…";
+  if(!automatic)status.textContent="جاري تحديث صور الرادار…";
   try{
     const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{
       cache:"no-store",headers:{Accept:"application/json"}
     });
     if(!response.ok)throw new Error("تعذر الوصول إلى خدمة الرادار.");
     const data=await response.json();
-    const frames=data.radar?.past||[];
-    const frame=frames[frames.length-1];
-    if(!data.host||!frame?.path||!Number.isFinite(frame.time))throw new Error("لا توجد صور رادارية متاحة حاليًا.");
-    const tileUrl=data.host+frame.path+"/256/{z}/{x}/{y}/2/1_0.png";
-    const nextLayer=L.tileLayer(tileUrl,{
-      opacity:.72,
-      maxNativeZoom:7,
-      maxZoom:18,
-      attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'
-    });
-    nextLayer.addTo(rainMap);
-    if(radarLayer)rainMap.removeLayer(radarLayer);
-    radarLayer=nextLayer;
-    latestRadarFrameTime=frame.time;
-    updateRadarStatus();
+    const allFrames=data.radar?.past||[];
+    const cutoff=Math.floor(Date.now()/1000)-60*60;
+    const frames=allFrames.filter(frame=>Number.isFinite(frame.time)&&frame.time>=cutoff&&frame.path);
+    if(!data.host||!frames.length)throw new Error("لا تتوفر إطارات رادارية ضمن آخر ساعة حاليًا.");
+    const previousTime=radarSelectedIndex>=0?radarFrames[radarSelectedIndex]?.time:null;
+    const wasAtLatest=radarSelectedIndex<0||radarSelectedIndex===radarFrames.length-1;
+    radarHost=data.host;
+    radarFrames=frames;
+    latestRadarFrameTime=frames[frames.length-1].time;
+    let nextIndex=frames.length-1;
+    if(!wasAtLatest&&previousTime!==null){
+      const exactIndex=frames.findIndex(frame=>frame.time===previousTime);
+      if(exactIndex>=0)nextIndex=exactIndex;
+      else{
+        const earlier=frames.map((frame,index)=>({time:frame.time,index})).filter(item=>item.time<=previousTime);
+        if(earlier.length)nextIndex=earlier[earlier.length-1].index;
+      }
+    }
+    renderRadarTimeline();
+    showRadarFrame(nextIndex);
   }catch(error){
     if(latestRadarFrameTime){
-      updateRadarStatus("تعذر جلب إطار جديد؛ نحتفظ بآخر صورة");
+      updateRadarStatus("تعذر تحديث الإطارات؛ نحتفظ بآخر صورة");
     }else{
       status.textContent="الرادار غير متاح حاليًا";
     }
@@ -120,6 +170,7 @@ async function refreshRadarFrame(automatic){
     radarRequestInFlight=false;
   }
 }
+
 window.addEventListener("focus",()=>{
   if($("radar-toggle")?.checked)refreshRadarFrame(true);
 });
@@ -246,6 +297,24 @@ async function loadCity(key){
 citySelect.addEventListener("change",event=>loadCity(event.target.value));
 $("refresh-btn").addEventListener("click",()=>loadCity(activeCity));
 $("radar-toggle").addEventListener("change",event=>setRadarVisible(event.target.checked));
+$("radar-time-slider").addEventListener("input",event=>{
+  stopRadarPlayback();
+  showRadarFrame(Number(event.target.value));
+});
+$("radar-latest-btn").addEventListener("click",()=>{
+  stopRadarPlayback();
+  showRadarFrame(radarFrames.length-1);
+});
+$("radar-play-btn").addEventListener("click",()=>{
+  if(radarPlaybackTimer){stopRadarPlayback();return;}
+  if(radarFrames.length<2)return;
+  if(radarSelectedIndex>=radarFrames.length-1)showRadarFrame(0);
+  $("radar-play-btn").textContent="Ⅱ إيقاف";
+  radarPlaybackTimer=window.setInterval(()=>{
+    if(radarSelectedIndex>=radarFrames.length-1){stopRadarPlayback();return;}
+    showRadarFrame(radarSelectedIndex+1);
+  },1200);
+});
 const imergImage=$("nasa-imerg-image");
 if(imergImage){
   imergImage.addEventListener("error",()=>{
