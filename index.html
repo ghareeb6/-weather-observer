@@ -63,6 +63,19 @@
         <label class="radar-toggle"><input type="checkbox" id="radar-toggle"> عرض طبقة رادار الأمطار</label>
         <span id="radar-status" class="radar-status" aria-live="polite">طبقة الرادار متوقفة</span>
       </div>
+      <div id="radar-timeline" class="radar-timeline" hidden aria-label="الخط الزمني لرادار الأمطار">
+        <div class="radar-timeline-heading">
+          <strong>الخط الزمني — آخر ساعة</strong>
+          <span id="radar-frame-time" class="radar-frame-time">بانتظار إطارات الرادار</span>
+        </div>
+        <input id="radar-time-slider" class="radar-time-slider" type="range" min="0" max="0" step="1" value="0" aria-label="اختيار وقت إطار الرادار">
+        <div class="radar-timeline-actions">
+          <button id="radar-play-btn" type="button" disabled>▶ تشغيل</button>
+          <button id="radar-latest-btn" type="button" disabled>⏵ أحدث إطار</button>
+          <span id="radar-frame-count" class="radar-frame-count">لا توجد إطارات</span>
+        </div>
+        <p class="radar-timeline-note">يعرض الخط الإطارات السابقة المتاحة فقط؛ قد يتأخر آخر إطار عن الوقت الحالي بحسب تحديث المصدر.</p>
+      </div>
       <p class="map-attribution">الخريطة © OpenStreetMap contributors · بيانات الرادار: RainViewer</p>
     </section>
 
