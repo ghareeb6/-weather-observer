@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071426">
-  <meta name="description" content="مرصد الأمطار في السعودية - توقعات الأمطار في مدن المملكة">
+  <meta name="description" content="مرصد الأمطار في السعودية - توقعات الأمطار ومصادر الرصد الجوي في مدن المملكة">
   <title>مرصد الأمطار | السعودية</title>
   <link rel="preconnect" href="https://api.open-meteo.com">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -34,27 +34,18 @@
     <section class="toolbar" aria-label="اختيار المدينة">
       <label for="city-select">اختر المدينة</label>
       <select id="city-select">
-        <option value="riyadh">الرياض</option>
-        <option value="jeddah">جدة</option>
-        <option value="makkah">مكة المكرمة</option>
-        <option value="madinah">المدينة المنورة</option>
-        <option value="dammam">الدمام</option>
-        <option value="tabuk">تبوك</option>
-        <option value="hail">حائل</option>
-        <option value="abha">أبها</option>
-        <option value="jazan">جازان</option>
-        <option value="sakaka">سكاكا</option>
+        <option value="riyadh">الرياض</option><option value="jeddah">جدة</option>
+        <option value="makkah">مكة المكرمة</option><option value="madinah">المدينة المنورة</option>
+        <option value="dammam">الدمام</option><option value="tabuk">تبوك</option>
+        <option value="hail">حائل</option><option value="abha">أبها</option>
+        <option value="jazan">جازان</option><option value="sakaka">سكاكا</option>
       </select>
       <button id="refresh-btn" class="refresh-btn" type="button">↻ تحديث البيانات</button>
     </section>
 
     <section class="hero-card" aria-live="polite">
       <div class="hero-main">
-        <div>
-          <p class="muted-label" id="selected-city">الرياض</p>
-          <h2 id="weather-summary">جاري جلب التوقعات…</h2>
-          <p class="updated" id="updated-at">يرجى الانتظار</p>
-        </div>
+        <div><p class="muted-label" id="selected-city">الرياض</p><h2 id="weather-summary">جاري جلب التوقعات…</h2><p class="updated" id="updated-at">يرجى الانتظار</p></div>
         <div class="weather-symbol" id="weather-symbol" aria-hidden="true">☁️</div>
       </div>
       <div class="hero-stats">
@@ -66,48 +57,62 @@
     </section>
 
     <section class="section-block map-section">
-      <div class="section-heading">
-        <div><p class="eyebrow">الخريطة التفاعلية</p><h2>مدن المملكة على الخريطة</h2></div>
-        <span class="section-note">اضغط على علامة المدينة لعرض توقعاتها</span>
-      </div>
+      <div class="section-heading"><div><p class="eyebrow">الخريطة التفاعلية</p><h2>مدن المملكة على الخريطة</h2></div><span class="section-note">اضغط على علامة المدينة لعرض توقعاتها</span></div>
       <div id="saudi-map" role="application" aria-label="خريطة تفاعلية لمدن المملكة العربية السعودية"></div>
       <p class="map-attribution">الخريطة © OpenStreetMap contributors</p>
     </section>
 
-    <section class="section-block">
+    <section class="section-block observation-section" aria-labelledby="observation-title">
       <div class="section-heading">
-        <div><p class="eyebrow">نظرة قريبة</p><h2>توقعات الساعات القادمة</h2></div>
-        <span class="section-note">احتمال الهطول وكمية المطر</span>
+        <div><p class="eyebrow">الرصد الجوي</p><h2 id="observation-title">الرادار وصور الأقمار الصناعية</h2></div>
+        <span class="section-note">مصادر الرصد الرسمية</span>
       </div>
-      <div class="hourly-grid" id="hourly-list">
-        <div class="loading-card">يتم تحميل التوقعات…</div>
+      <div class="observation-grid">
+        <article class="observation-card">
+          <div class="observation-icon" aria-hidden="true">🌧️</div>
+          <div class="observation-content">
+            <h3>رادار الأمطار</h3>
+            <p>يعرض الهطول المرصود بالرادار، وقد يتضمن تقديرًا قصير المدى للحركة القادمة.</p>
+            <span class="source-state">الربط المباشر غير مفعّل</span>
+          </div>
+        </article>
+        <article class="observation-card">
+          <div class="observation-icon" aria-hidden="true">🛰️</div>
+          <div class="observation-content">
+            <h3>صور الأقمار الصناعية</h3>
+            <p>توضح توزيع السحب وتطورها. وجود السحب وحده لا يعني بالضرورة هطول المطر.</p>
+            <span class="source-state">الربط المباشر غير مفعّل</span>
+          </div>
+        </article>
+      </div>
+      <div class="observation-notice">
+        <strong>لماذا لا تظهر الصور هنا بعد؟</strong>
+        <p>يوفر المركز الوطني للأرصاد واجهات موثقة للرادار والأقمار الصناعية، لكن استخدامها البرمجي يتطلب حساب دخول وصلاحية وصول. لن نعرض صورة تجريبية على أنها رصد حي.</p>
+        <div class="observation-links">
+          <a href="https://www.ncm.gov.sa/ar/e-services/anwaa-application" target="_blank" rel="noopener noreferrer">عرض خرائط الرصد في تطبيق أنواء الرسمي</a>
+          <a href="https://api-doc.ncm.gov.sa/" target="_blank" rel="noopener noreferrer">توثيق واجهة بيانات المركز الوطني للأرصاد</a>
+        </div>
       </div>
     </section>
 
     <section class="section-block">
-      <div class="section-heading">
-        <div><p class="eyebrow">التوقعات الممتدة</p><h2>الأيام الثلاثة القادمة</h2></div>
-      </div>
-      <div class="daily-list" id="daily-list">
-        <div class="loading-card">يتم تحميل التوقعات…</div>
-      </div>
+      <div class="section-heading"><div><p class="eyebrow">نظرة قريبة</p><h2>توقعات الساعات القادمة</h2></div><span class="section-note">احتمال الهطول وكمية المطر</span></div>
+      <div class="hourly-grid" id="hourly-list"><div class="loading-card">يتم تحميل التوقعات…</div></div>
+    </section>
+
+    <section class="section-block">
+      <div class="section-heading"><div><p class="eyebrow">التوقعات الممتدة</p><h2>الأيام الثلاثة القادمة</h2></div></div>
+      <div class="daily-list" id="daily-list"><div class="loading-card">يتم تحميل التوقعات…</div></div>
     </section>
 
     <section class="cities-section">
-      <div class="section-heading">
-        <div><p class="eyebrow">مدن المملكة</p><h2>انتقل بين المدن</h2></div>
-      </div>
+      <div class="section-heading"><div><p class="eyebrow">مدن المملكة</p><h2>انتقل بين المدن</h2></div></div>
       <div class="city-grid" id="city-grid">
-        <button class="city-tile active" data-city="riyadh">الرياض</button>
-        <button class="city-tile" data-city="jeddah">جدة</button>
-        <button class="city-tile" data-city="makkah">مكة المكرمة</button>
-        <button class="city-tile" data-city="madinah">المدينة المنورة</button>
-        <button class="city-tile" data-city="dammam">الدمام</button>
-        <button class="city-tile" data-city="tabuk">تبوك</button>
-        <button class="city-tile" data-city="hail">حائل</button>
-        <button class="city-tile" data-city="abha">أبها</button>
-        <button class="city-tile" data-city="jazan">جازان</button>
-        <button class="city-tile" data-city="sakaka">سكاكا</button>
+        <button class="city-tile active" data-city="riyadh">الرياض</button><button class="city-tile" data-city="jeddah">جدة</button>
+        <button class="city-tile" data-city="makkah">مكة المكرمة</button><button class="city-tile" data-city="madinah">المدينة المنورة</button>
+        <button class="city-tile" data-city="dammam">الدمام</button><button class="city-tile" data-city="tabuk">تبوك</button>
+        <button class="city-tile" data-city="hail">حائل</button><button class="city-tile" data-city="abha">أبها</button>
+        <button class="city-tile" data-city="jazan">جازان</button><button class="city-tile" data-city="sakaka">سكاكا</button>
       </div>
     </section>
 
