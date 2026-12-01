@@ -166,7 +166,7 @@ async function loadCity(key){
     const data=await response.json();
     if(!data.current||!data.daily||!data.hourly)throw new Error("وصلت بيانات غير مكتملة.");
     const todayChance=data.daily.precipitation_probability_max?.[0];
-    const todayAmount=data.daily.precipitation_sum?.[0];
+    const todayAmount=data.daily.rain_sum?.[0];
     const current=data.current;
     const info=weatherInfo(current.weather_code);
     $("weather-summary").textContent=info.label;
