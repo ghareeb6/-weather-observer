@@ -258,7 +258,11 @@ function renderFog(hourly,currentTime){
   if(start<0)start=0;
   const entries=times.slice(start,start+48).map((time,i)=>{
     const index=start+i,code=hourly.weather_code?.[index];
-    return {time,visibility:hourly.visibility?.[index],humidity:hourly.relative_humidity_2m?.[index],isFog:code===45||code===48,code};
+    const visibility=hourly.visibility?.[index];
+    // Detect fog from the WMO weather code OR visibility below 1 km.
+    // Dense fog: WMO code 48 or visibility below 500 m.
+    const isFog=code===45||code===48||(Number.isFinite(visibility)&&visibility<=1000);
+    return {time,visibility,humidity:hourly.relative_humidity_2m?.[index],isFog,isDenseFog:code===48||(Number.isFinite(visibility)&&visibility<=500),code};
   }).filter(item=>item.isFog);
   const target=$("fog-list");
   if(!entries.length){
@@ -267,7 +271,7 @@ function renderFog(hourly,currentTime){
   }
   target.innerHTML=entries.map(item=>{
     const visibilityKm=Number.isFinite(item.visibility)?(item.visibility/1000).toFixed(1)+" كم":"غير متاح";
-    const severity=item.code===48?"ضباب كثيف":"ضباب";
+    const severity=item.isDenseFog?"ضباب كثيف":"ضباب";
     const dayLabel=formatDay(item.time.slice(0,10),{weekday:"long",day:"numeric",month:"long"});
     return `<article class="fog-card">
       <div class="fog-time">${dayLabel} · ${formatHour(item.time)}</div>
