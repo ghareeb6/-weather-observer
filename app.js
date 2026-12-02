@@ -252,26 +252,30 @@ function renderHourly(hourly,currentTime){
       <div class="hour-mm">${Number.isFinite(item.amount)?item.amount.toFixed(1)+" ملم":"— ملم"}</div>
     </article>`).join("")||'<div class="loading-card">لا تتوفر بيانات ساعية.</div>';
 }
-function renderFog(hourly,currentTime){
+function renderFog(hourly,currentTime,sourceLabel){
   const times=hourly.time||[];
   let start=times.findIndex(t=>t>=currentTime);
   if(start<0)start=0;
   const entries=times.slice(start,start+48).map((time,i)=>{
     const index=start+i,code=hourly.weather_code?.[index];
     const visibility=hourly.visibility?.[index];
-    // Detect fog from the WMO weather code OR visibility below 1 km.
-    // Dense fog: WMO code 48 or visibility below 500 m.
-    const isFog=code===45||code===48||(Number.isFinite(visibility)&&visibility<=1000);
-    return {time,visibility,humidity:hourly.relative_humidity_2m?.[index],isFog,isDenseFog:code===48||(Number.isFinite(visibility)&&visibility<=500),code};
+    const isWmoFog=code===45||code===48;
+    const lowVisibility=Number.isFinite(visibility)&&visibility<=1000;
+    const isFog=isWmoFog||lowVisibility;
+    return {time,visibility,humidity:hourly.relative_humidity_2m?.[index],isFog,isWmoFog,isDense: Number.isFinite(visibility)&&visibility<=500,code};
   }).filter(item=>item.isFog);
   const target=$("fog-list");
+  const sourceNote=$("fog-source-note");
+  if(sourceNote)sourceNote.textContent="مصدر التقدير: Open-Meteo — "+sourceLabel+". الرؤية توقع نموذجي وليست قياسًا ميدانيًا.";
   if(!entries.length){
-    target.innerHTML='<div class="fog-empty">لا تشير توقعات الساعات الـ48 القادمة إلى ضباب حاليًا.</div>';
+    target.innerHTML='<div class="fog-empty">لا تظهر مؤشرات ضباب أو انخفاض رؤية خلال الـ48 ساعة القادمة وفق هذا النموذج.</div>';
     return;
   }
   target.innerHTML=entries.map(item=>{
     const visibilityKm=Number.isFinite(item.visibility)?(item.visibility/1000).toFixed(1)+" كم":"غير متاح";
-    const severity=item.isDenseFog?"ضباب كثيف":"ضباب";
+    const severity=item.isWmoFog
+      ? (item.isDense?"ضباب كثيف":"ضباب")
+      : (item.isDense?"انخفاض رؤية شديد — ضباب محتمل":"انخفاض رؤية — ضباب محتمل");
     const dayLabel=formatDay(item.time.slice(0,10),{weekday:"long",day:"numeric",month:"long"});
     return `<article class="fog-card">
       <div class="fog-time">${dayLabel} · ${formatHour(item.time)}</div>
@@ -281,6 +285,23 @@ function renderFog(hourly,currentTime){
       <div class="fog-humidity">الرطوبة: ${Number.isFinite(item.humidity)?item.humidity+"%":"غير متاحة"}</div>
     </article>`;
   }).join("");
+}
+async function loadFogForecast(city,currentTime,fallbackHourly,signal){
+  const params=new URLSearchParams({
+    latitude:city.lat,longitude:city.lon,
+    hourly:"weather_code,visibility,relative_humidity_2m",
+    forecast_days:"3",timezone:"Asia/Riyadh"
+  });
+  try{
+    const response=await fetch("https://api.open-meteo.com/v1/gfs?"+params,{signal,headers:{Accept:"application/json"}});
+    if(!response.ok)throw new Error("GFS "+response.status);
+    const data=await response.json();
+    if(!data.hourly?.time?.length)throw new Error("بيانات الضباب غير مكتملة");
+    renderFog(data.hourly,currentTime,"نموذج GFS العالمي");
+  }catch(error){
+    if(error.name==="AbortError")return;
+    renderFog(fallbackHourly,currentTime,"النموذج الأساسي Best Match (احتياطي)");
+  }
 }
 function renderDaily(daily){
   const dates=daily.time||[];
@@ -305,6 +326,7 @@ async function loadCity(key){
   setLoading();
   if(requestController)requestController.abort();
   requestController=new AbortController();
+  const controller=requestController;
   const params=new URLSearchParams({
     latitude:city.lat,longitude:city.lon,
     current:"temperature_2m,precipitation,weather_code,wind_speed_10m",
@@ -313,7 +335,7 @@ async function loadCity(key){
     forecast_days:"3",timezone:"Asia/Riyadh"
   });
   try{
-    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{signal:requestController.signal,headers:{Accept:"application/json"}});
+    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{signal:controller.signal,headers:{Accept:"application/json"}});
     if(!response.ok)throw new Error("تعذر الاتصال بمصدر التوقعات ("+response.status+")");
     const data=await response.json();
     if(!data.current||!data.daily||!data.hourly)throw new Error("وصلت بيانات غير مكتملة.");
@@ -331,8 +353,8 @@ async function loadCity(key){
     $("updated-at").textContent="وقت بيانات الحالة: "+formatHour(current.time)+" · جلب المرصد: "+formatHour(fetchedAt.toISOString());
     $("today-label").textContent="تاريخ اليوم: "+formatDay(data.daily.time[0]);
     renderHourly(data.hourly,current.time);
-    renderFog(data.hourly,current.time);
     renderDaily(data.daily);
+    loadFogForecast(city,current.time,data.hourly,controller.signal);
   }catch(error){
     if(error.name==="AbortError")return;
     $("weather-summary").textContent="تعذر تحميل التوقعات";
