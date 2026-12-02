@@ -252,6 +252,31 @@ function renderHourly(hourly,currentTime){
       <div class="hour-mm">${Number.isFinite(item.amount)?item.amount.toFixed(1)+" ملم":"— ملم"}</div>
     </article>`).join("")||'<div class="loading-card">لا تتوفر بيانات ساعية.</div>';
 }
+function renderFog(hourly,currentTime){
+  const times=hourly.time||[];
+  let start=times.findIndex(t=>t>=currentTime);
+  if(start<0)start=0;
+  const entries=times.slice(start,start+12).map((time,i)=>{
+    const index=start+i,code=hourly.weather_code?.[index];
+    return {time,visibility:hourly.visibility?.[index],humidity:hourly.relative_humidity_2m?.[index],isFog:code===45||code===48,code};
+  }).filter(item=>item.isFog);
+  const target=$("fog-list");
+  if(!entries.length){
+    target.innerHTML='<div class="fog-empty">لا تشير توقعات الساعات الـ12 القادمة إلى ضباب حاليًا.</div>';
+    return;
+  }
+  target.innerHTML=entries.map(item=>{
+    const visibilityKm=Number.isFinite(item.visibility)?(item.visibility/1000).toFixed(1)+" كم":"غير متاح";
+    const severity=item.code===48?"ضباب كثيف":"ضباب";
+    return `<article class="fog-card">
+      <div class="fog-time">${formatHour(item.time)}</div>
+      <div class="fog-icon" aria-hidden="true">🌫️</div>
+      <div class="fog-level">${severity}</div>
+      <div class="fog-visibility">الرؤية: ${visibilityKm}</div>
+      <div class="fog-humidity">الرطوبة: ${Number.isFinite(item.humidity)?item.humidity+"%":"غير متاحة"}</div>
+    </article>`;
+  }).join("");
+}
 function renderDaily(daily){
   const dates=daily.time||[];
   $("daily-list").innerHTML=dates.map((date,i)=>{
@@ -278,7 +303,7 @@ async function loadCity(key){
   const params=new URLSearchParams({
     latitude:city.lat,longitude:city.lon,
     current:"temperature_2m,precipitation,weather_code,wind_speed_10m",
-    hourly:"precipitation_probability,rain",
+    hourly:"precipitation_probability,rain,weather_code,visibility,relative_humidity_2m",
     daily:"precipitation_probability_max,rain_sum,weather_code",
     forecast_days:"3",timezone:"Asia/Riyadh"
   });
@@ -301,6 +326,7 @@ async function loadCity(key){
     $("updated-at").textContent="وقت بيانات الحالة: "+formatHour(current.time)+" · جلب المرصد: "+formatHour(fetchedAt.toISOString());
     $("today-label").textContent="تاريخ اليوم: "+formatDay(data.daily.time[0]);
     renderHourly(data.hourly,current.time);
+    renderFog(data.hourly,current.time);
     renderDaily(data.daily);
   }catch(error){
     if(error.name==="AbortError")return;
