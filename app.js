@@ -256,20 +256,21 @@ function renderFog(hourly,currentTime){
   const times=hourly.time||[];
   let start=times.findIndex(t=>t>=currentTime);
   if(start<0)start=0;
-  const entries=times.slice(start,start+12).map((time,i)=>{
+  const entries=times.slice(start,start+48).map((time,i)=>{
     const index=start+i,code=hourly.weather_code?.[index];
     return {time,visibility:hourly.visibility?.[index],humidity:hourly.relative_humidity_2m?.[index],isFog:code===45||code===48,code};
   }).filter(item=>item.isFog);
   const target=$("fog-list");
   if(!entries.length){
-    target.innerHTML='<div class="fog-empty">لا تشير توقعات الساعات الـ12 القادمة إلى ضباب حاليًا.</div>';
+    target.innerHTML='<div class="fog-empty">لا تشير توقعات الساعات الـ48 القادمة إلى ضباب حاليًا.</div>';
     return;
   }
   target.innerHTML=entries.map(item=>{
     const visibilityKm=Number.isFinite(item.visibility)?(item.visibility/1000).toFixed(1)+" كم":"غير متاح";
     const severity=item.code===48?"ضباب كثيف":"ضباب";
+    const dayLabel=formatDay(item.time.slice(0,10),{weekday:"long",day:"numeric",month:"long"});
     return `<article class="fog-card">
-      <div class="fog-time">${formatHour(item.time)}</div>
+      <div class="fog-time">${dayLabel} · ${formatHour(item.time)}</div>
       <div class="fog-icon" aria-hidden="true">🌫️</div>
       <div class="fog-level">${severity}</div>
       <div class="fog-visibility">الرؤية: ${visibilityKm}</div>
